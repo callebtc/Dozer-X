@@ -27,6 +27,7 @@ final class General: NSViewController, PreferencePane {
     @IBOutlet private var HideBothDozerIconsCheckbox: NSButton!
     @IBOutlet private var EnableRemoveDozerIconCheckbox: NSButton!
     @IBOutlet private var ShowIconAndMenuCheckbox: NSButton!
+    @IBOutlet private var ExpandOverflowCheckbox: NSButton!
     @IBOutlet private var FontSizePopUpButton: NSPopUpButton!
     @IBOutlet private var ButtonPaddingPopUpButton: NSPopUpButton!
 
@@ -43,6 +44,8 @@ final class General: NSViewController, PreferencePane {
         HideBothDozerIconsCheckbox.isChecked = Defaults[.noIconMode]
         EnableRemoveDozerIconCheckbox.isChecked = Defaults[.removeDozerIconEnabled]
         ShowIconAndMenuCheckbox.isChecked = Defaults[.showIconAndMenuEnabled]
+        ExpandOverflowCheckbox.isChecked = Defaults[.expandOverflowEnabled]
+        ExpandOverflowCheckbox.isEnabled = SystemOverflow.isSupported
         HideStatusBarIconsSecondsPopUpButton.selectItem(withTitle: "\(Int(Defaults[.hideAfterDelay])) seconds")
         FontSizePopUpButton.selectItem(withTitle: "\(Int(Defaults[.iconSize])) px")
         ButtonPaddingPopUpButton.selectItem(withTitle: "\(Int(Defaults[.buttonPadding])) px")
@@ -104,6 +107,10 @@ final class General: NSViewController, PreferencePane {
 
     @IBAction private func showIconAndMenuClicked(_ sender: NSButton) {
         DozerIcons.shared.enableIconAndMenu = ShowIconAndMenuCheckbox.isChecked
+    }
+
+    @IBAction private func expandOverflowClicked(_ sender: NSButton) {
+        DozerIcons.shared.expandOverflow = ExpandOverflowCheckbox.isChecked
     }
 
     @IBAction private func fontSizeChanged(_ sender: NSPopUpButton) {
