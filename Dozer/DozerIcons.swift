@@ -108,6 +108,15 @@ public final class DozerIcons {
         }
     }
 
+    public var expandOverflow: Bool = Defaults[.expandOverflowEnabled] {
+        didSet {
+            Defaults[.expandOverflowEnabled] = self.expandOverflow
+            if expandOverflow {
+                SystemOverflow.checkPermission(prompt: true)
+            }
+        }
+    }
+
     public var iconFontSize: Int = Defaults[.iconSize] {
         didSet {
             Defaults[.iconSize] = self.iconFontSize
@@ -128,6 +137,13 @@ public final class DozerIcons {
 
     // MARK: Public methods
     public func hide() {
+        // Icons in an open macOS overflow would stay visible
+        SystemOverflow.shared.collapse {
+            self.hideStatusBarIcons()
+        }
+    }
+
+    private func hideStatusBarIcons() {
         perform(action: .hide, statusIcon: .remove)
         perform(action: .hide, statusIcon: .normalLeft)
         if Defaults[.noIconMode] && Defaults[.isShortcutSet] {
@@ -158,6 +174,7 @@ public final class DozerIcons {
         }
         didShowStatusBarIcons()
         showIconAndMenu()
+        SystemOverflow.shared.expand()
     }
 
     public func toggle() {
@@ -220,6 +237,7 @@ public final class DozerIcons {
                 action: .show,
                 statusIcon: .remove
             )
+            SystemOverflow.shared.expand()
         }
         stopUserInteractionTimer()
         startUserInteractionTimer()
