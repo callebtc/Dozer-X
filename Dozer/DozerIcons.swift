@@ -302,12 +302,12 @@ public final class DozerIcons {
             }
             return removeStatusIcon
         case .normalLeft:
-            guard let leftStatusIcon = dozerIcons.first(where: { $0.xPositionOnScreen == normalStatusIconsXPosition.min() }) else {
+            guard let leftStatusIcon = dozerIcons.first(where: { $0.type == .normal && $0.xPositionOnScreen == normalStatusIconsXPosition.min() }) else {
                 fatalError("Failed getting status icon on the left")
             }
             return leftStatusIcon
         case .normalRight:
-            guard let rightStatusIcon = dozerIcons.first(where: { $0.xPositionOnScreen == normalStatusIconsXPosition.max() }) else {
+            guard let rightStatusIcon = dozerIcons.first(where: { $0.type == .normal && $0.xPositionOnScreen == normalStatusIconsXPosition.max() }) else {
                 fatalError("Failed getting status icon on the right")
             }
             return rightStatusIcon
@@ -329,6 +329,18 @@ public final class DozerIcons {
         guard let windowInfoList = CGWindowListCopyWindowInfo(windowListType, kCGNullWindowID) as NSArray? as? [[String: AnyObject]] else {
             return false
         }
+
+        // macOS 27 draws all status items in one window, so there is no window per icon to
+        // match against. Look for a menu or popover hanging from the menu bar instead.
+        if #available(macOS 27.0, *) {
+            return windowInfoList.contains { windowInfo in
+                guard let window = Window(windowInfo) else {
+                    return false
+                }
+                return window.hangsFromMenuBar
+            }
+        }
+
         var statusBarAppsWindowInfo: [Window] = []
 
         for windowInfo in windowInfoList {
@@ -392,6 +404,22 @@ public final class DozerIcons {
                 default:
                     continue
                 }
+            }
+        }
+
+        /// A window at menu or popover level whose top edge is just below a screen's menu bar
+        var hangsFromMenuBar: Bool {
+            let levels = Int(CGWindowLevelForKey(.statusWindow))...Int(CGWindowLevelForKey(.popUpMenuWindow))
+            guard levels.contains(level), height > 40, let primaryScreen = NSScreen.screens.first else {
+                return false
+            }
+            return NSScreen.screens.contains { screen in
+                // CGWindowList has its origin at the top left of the primary screen
+                let screenTop = primaryScreen.frame.maxY - screen.frame.maxY
+                let menuBarHeight = max(screen.frame.maxY - screen.visibleFrame.maxY, NSStatusBar.system.thickness)
+                let menuBarBottom = Int(screenTop + menuBarHeight)
+                return (menuBarBottom - 10...menuBarBottom + 15).contains(y)
+                    && (Int(screen.frame.minX)..<Int(screen.frame.maxX)).contains(x)
             }
         }
 
